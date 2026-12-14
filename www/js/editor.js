@@ -580,3 +580,130 @@ setInterval(() => {
   const isVisible = Boolean(re && re.offsetParent !== null);
   document.body.classList.toggle("editor-active", isVisible);
 }, 200);
+
+(function setupIndependentBiuAndSticky() {
+  const re = document.getElementById("richEditor");
+  const ta = document.getElementById("editor");
+  const toolbar = document.querySelector(".toolbar");
+  if (!re || !toolbar) return;
+
+  const biuState = {
+    bold: false,
+    italic: false,
+    underline: false
+  };
+
+  function ensureStickyParents() {
+    let el = toolbar.parentElement;
+    while (el && el !== document.body && el !== document.documentElement) {
+      const ov = getComputedStyle(el).overflow;
+      if (ov === "hidden" || ov === "clip") {
+        el.style.overflow = "visible";
+      }
+      el = el.parentElement;
+    }
+  }
+
+  function paintBiuButtons() {
+    const bBtn = toolbar.querySelector('button[data-wrap="**"]');
+    const iBtn = toolbar.querySelector('button[data-wrap="*"]');
+    const uBtn = toolbar.querySelector('button[data-wrap="__"]');
+    if (bBtn) bBtn.classList.toggle("is-active", biuState.bold);
+    if (iBtn) iBtn.classList.toggle("is-active", biuState.italic);
+    if (uBtn) uBtn.classList.toggle("is-active", biuState.underline);
+  }
+
+  function applyBiuToSelection(cmd, targetState) {
+    const pos = {
+      winX: window.scrollX,
+      winY: window.scrollY,
+      reTop: re.scrollTop
+    };
+
+    const sel = window.getSelection();
+    const hasNonCollapsedRange = Boolean(sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed);
+
+    if (hasNonCollapsedRange) {
+      try {
+        const current = document.queryCommandState(cmd);
+        if (Boolean(current) !== Boolean(targetState)) {
+          document.execCommand(cmd, false, null);
+        }
+      } catch (_) {}
+    } else {
+      // Kursor kosong: sinkronkan command ke targetState tanpa memaksa keluar dari format lain
+      try {
+        const current = document.queryCommandState(cmd);
+        if (Boolean(current) !== Boolean(targetState)) {
+          document.execCommand(cmd, false, null);
+        }
+      } catch (_) {}
+    }
+
+    if (ta) {
+      ta.value = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (typeof renderStats === "function") renderStats();
+    if (typeof persist === "function") persist();
+
+    paintBiuButtons();
+
+    requestAnimationFrame(() => {
+      re.scrollTop = pos.reTop;
+      window.scrollTo(pos.winX, pos.winY);
+    });
+  }
+
+  // Tangkap klik B, I, U secara independen
+  const bBtn = toolbar.querySelector('button[data-wrap="**"]');
+  const iBtn = toolbar.querySelector('button[data-wrap="*"]');
+  const uBtn = toolbar.querySelector('button[data-wrap="__"]');
+
+  [
+    { btn: bBtn, key: "bold", cmd: "bold" },
+    { btn: iBtn, key: "italic", cmd: "italic" },
+    { btn: uBtn, key: "underline", cmd: "underline" }
+  ].forEach(({ btn, key, cmd }) => {
+    if (!btn) return;
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+    }, true);
+
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      biuState[key] = !biuState[key];
+      applyBiuToSelection(cmd, biuState[key]);
+    }, true);
+  });
+
+  // Saat tombol toolbar LAIN diklik, jangan ubah biuState (B, I, U tetap sesuai state-nya)
+  toolbar.addEventListener("click", () => {
+    setTimeout(() => {
+      ensureStickyParents();
+      paintBiuButtons();
+    }, 0);
+  }, false);
+
+  // Saat mengetik, pastikan format yang sedang aktif di biuState tetap berlaku
+  re.addEventListener("beforeinput", () => {
+    ["bold", "italic", "underline"].forEach((key) => {
+      const cmd = key === "bold" ? "bold" : key === "italic" ? "italic" : "underline";
+      try {
+        if (document.queryCommandState(cmd) !== biuState[key]) {
+          document.execCommand(cmd, false, null);
+        }
+      } catch (_) {}
+    });
+  }, true);
+
+  setInterval(() => {
+    const isVisible = Boolean(re && re.offsetParent !== null);
+    document.body.classList.toggle("editor-active", isVisible);
+    if (isVisible) {
+      ensureStickyParents();
+      paintBiuButtons();
+    }
+  }, 200);
+})();
