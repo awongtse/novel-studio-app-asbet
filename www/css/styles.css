@@ -919,3 +919,10 @@ details.cq > summary small { color: var(--muted); font-variant-numeric: tabular-
   padding-left: 12px;
   opacity: 0.9;
 }
+
+.toolbar button.is-active {
+  background-color: #2f5d3a;
+  color: #ffffff;
+  border-color: #2f5d3a;
+  font-weight: 700;
+}

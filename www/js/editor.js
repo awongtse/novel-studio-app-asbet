@@ -1,4 +1,4 @@
-/* editor.js — perilaku area menulis: autosave, toolbar format, kunci naskah, mode fokus, tema. */
+﻿/* editor.js — perilaku area menulis: autosave, toolbar format, kunci naskah, mode fokus, tema. */
 
 function wrapSelection(marker) {
   const e = $("editor"),
@@ -166,106 +166,16 @@ function notifyEditorChanged(el) {
   if (typeof persist === "function") persist();
 }
 
-(function fixToolbarBindings() {
-  const toolbar = document.querySelector(".toolbar");
-  if (!toolbar) return;
 
-  // Cegah tombol toolbar mencuri fokus dari #editor saat disentuh/diklik
-  toolbar.addEventListener("pointerdown", (e) => {
-    const btn = e.target.closest("button");
-    if (btn) e.preventDefault();
-  });
-
-  toolbar.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-
-    const act = btn.getAttribute("data-action");
-    const wrap = btn.getAttribute("data-wrap");
-    const prefix = btn.getAttribute("data-prefix");
-    const ed = typeof $ === "function" ? $("editor") : document.getElementById("editor");
-
-    if (act) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (act === "undo" && typeof editorUndo === "function") editorUndo();
-      else if (act === "redo" && typeof editorRedo === "function") editorRedo();
-      else if (act === "quote" && typeof insertBlockQuote === "function") insertBlockQuote();
-      else if (act === "strike" && typeof insertStrikethrough === "function") insertStrikethrough();
-      else if (act === "link" && typeof insertLink === "function") insertLink();
-      else if (act === "image" && typeof triggerEditorImagePicker === "function") triggerEditorImagePicker();
-      return;
-    }
-
-    if (wrap && typeof wrapSelection === "function") {
-      e.preventDefault();
-      e.stopPropagation();
-      wrapSelection(wrap);
-      notifyEditorChanged(ed);
-      return;
-    }
-
-    if (prefix && typeof prefixLine === "function") {
-      e.preventDefault();
-      e.stopPropagation();
-      prefixLine(prefix);
-      notifyEditorChanged(ed);
-    }
-  }, true);
-})();
-
-function insertImageFromSource(srcInput = "", altInput = "") {
-  const e = typeof $ === "function" ? $("editor") : document.getElementById("editor");
-  if (!e) return;
-  const src = String(srcInput || prompt("Masukkan URL atau path gambar:", "") || "").trim();
-  if (!src) return;
-  const alt = String(altInput || prompt("Keterangan / alt gambar:", "Ilustrasi") || "Ilustrasi").trim();
-  const start = typeof e.selectionStart === "number" ? e.selectionStart : e.value.length;
-  const end = typeof e.selectionEnd === "number" ? e.selectionEnd : start;
-  const snippet = `![${alt}](${src})`;
-
-  e.focus();
-  if (typeof e.setRangeText === "function") {
-    e.setRangeText(snippet, start, end, "select");
-  } else {
-    e.value = e.value.slice(0, start) + snippet + e.value.slice(end);
-  }
-  notifyEditorChanged(e);
-}
-
-function triggerEditorImagePicker() {
-  let picker = document.getElementById("editorImageFileInput");
-  if (!picker) {
-    picker = document.createElement("input");
-    picker.type = "file";
-    picker.id = "editorImageFileInput";
-    picker.accept = "image/*";
-    picker.style.display = "none";
-    picker.addEventListener("change", () => {
-      const file = picker.files && picker.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          const defaultAlt = file.name.replace(/\.[^.]+$/, "") || "Gambar";
-          insertImageFromSource(reader.result, defaultAlt);
-        }
-      };
-      reader.readAsDataURL(file);
-      picker.value = "";
-    });
-    document.body.appendChild(picker);
-  }
-  picker.click();
-}
-
-(function setupRichTextSurface() {
+(function setupRichTextEditorV2() {
   const ta = document.getElementById("editor");
   const re = document.getElementById("richEditor");
+  const toolbar = document.querySelector(".toolbar");
   if (!ta || !re) return;
 
   let syncingFromTa = false;
   let syncingFromRe = false;
+  let savedRange = null;
 
   function looksLikeHtml(str) {
     return /<\/?(p|div|br|b|strong|i|em|u|s|strike|h1|h2|blockquote|ul|ol|li|img|a|hr)\b/i.test(str || "");
@@ -287,6 +197,63 @@ function triggerEditorImagePicker() {
       .join("");
   }
 
+  function saveSelection() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (re.contains(range.startContainer) && re.contains(range.endContainer)) {
+      savedRange = range.cloneRange();
+    }
+  }
+
+  function restoreSelection() {
+    if (!savedRange) return false;
+    const sel = window.getSelection();
+    if (!sel) return false;
+    sel.removeAllRanges();
+    sel.addRange(savedRange);
+    return true;
+  }
+
+  function captureScroll() {
+    return {
+      winX: window.scrollX,
+      winY: window.scrollY,
+      reTop: re.scrollTop,
+      reLeft: re.scrollLeft
+    };
+  }
+
+  function restoreScroll(pos) {
+    if (!pos) return;
+    requestAnimationFrame(() => {
+      re.scrollTop = pos.reTop;
+      re.scrollLeft = pos.reLeft;
+      window.scrollTo(pos.winX, pos.winY);
+    });
+  }
+
+  function updateActiveStates() {
+    if (!toolbar) return;
+    const map = [
+      { sel: '.toolbar button[data-wrap="**"]', cmd: "bold" },
+      { sel: '.toolbar button[data-wrap="*"]', cmd: "italic" },
+      { sel: '.toolbar button[data-wrap="__"]', cmd: "underline" },
+      { sel: '.toolbar button[data-action="strike"]', cmd: "strikeThrough" }
+    ];
+    map.forEach(({ sel, cmd }) => {
+      const btn = toolbar.querySelector(sel);
+      if (!btn) return;
+      let active = false;
+      try {
+        active = document.queryCommandState(cmd);
+      } catch (_) {
+        active = false;
+      }
+      btn.classList.toggle("is-active", Boolean(active));
+    });
+  }
+
   function syncRichFromTextarea() {
     if (syncingFromRe) return;
     syncingFromTa = true;
@@ -297,6 +264,7 @@ function triggerEditorImagePicker() {
     }
     re.contentEditable = ta.readOnly ? "false" : "true";
     syncingFromTa = false;
+    updateActiveStates();
   }
 
   function syncTextareaFromRich() {
@@ -308,10 +276,38 @@ function triggerEditorImagePicker() {
     if (typeof renderStats === "function") renderStats();
     if (typeof persist === "function") persist();
     syncingFromRe = false;
+    saveSelection();
+    updateActiveStates();
+  }
+
+  function getClosestBlockquote() {
+    const sel = window.getSelection();
+    let node = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startContainer : null;
+    if (!node && savedRange) node = savedRange.startContainer;
+    if (!node) return null;
+    if (node.nodeType === 3) node = node.parentElement;
+    return node && node.closest ? node.closest("blockquote") : null;
+  }
+
+  function runRichCommand(cmd, value = null) {
+    const pos = captureScroll();
+    if (!restoreSelection()) {
+      re.focus({ preventScroll: true });
+    }
+    try {
+      document.execCommand(cmd, false, value);
+    } catch (_) {}
+    syncTextareaFromRich();
+    restoreScroll(pos);
   }
 
   re.addEventListener("input", () => {
     syncTextareaFromRich();
+  });
+
+  document.addEventListener("selectionchange", () => {
+    saveSelection();
+    updateActiveStates();
   });
 
   const taProto = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
@@ -336,35 +332,77 @@ function triggerEditorImagePicker() {
   }
 
   window.editorUndo = function () {
-    re.focus();
-    document.execCommand("undo");
-    syncTextareaFromRich();
+    const pos = captureScroll();
+    restoreSelection();
+    try {
+      document.execCommand("undo");
+    } catch (_) {}
+    syncingFromRe = true;
+    ta.value = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    if (typeof renderStats === "function") renderStats();
+    if (typeof persist === "function") persist();
+    syncingFromRe = false;
+    saveSelection();
+    updateActiveStates();
+    restoreScroll(pos);
   };
 
   window.editorRedo = function () {
-    re.focus();
-    document.execCommand("redo");
-    syncTextareaFromRich();
+    const pos = captureScroll();
+    restoreSelection();
+    try {
+      document.execCommand("redo");
+    } catch (_) {}
+    syncingFromRe = true;
+    ta.value = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    if (typeof renderStats === "function") renderStats();
+    if (typeof persist === "function") persist();
+    syncingFromRe = false;
+    saveSelection();
+    updateActiveStates();
+    restoreScroll(pos);
   };
 
   window.insertBlockQuote = function () {
-    re.focus();
-    document.execCommand("formatBlock", false, "blockquote");
-    syncTextareaFromRich();
+    const pos = captureScroll();
+    restoreSelection();
+    const bq = getClosestBlockquote();
+    if (bq) {
+      // Keluarkan dari blockquote ke paragraf biasa
+      const p = document.createElement("p");
+      p.innerHTML = bq.innerHTML || "<br>";
+      bq.parentNode.replaceChild(p, bq);
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      range.collapse(false);
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      syncTextareaFromRich();
+    } else {
+      runRichCommand("formatBlock", "blockquote");
+    }
+    restoreScroll(pos);
   };
 
   window.insertStrikethrough = function () {
-    re.focus();
-    document.execCommand("strikeThrough");
-    syncTextareaFromRich();
+    runRichCommand("strikeThrough");
   };
 
   window.insertLink = function (urlInput = "", labelInput = "") {
-    re.focus();
+    const pos = captureScroll();
+    restoreSelection();
     const sel = window.getSelection();
     const selectedText = sel && sel.toString().trim() ? sel.toString().trim() : "";
     const rawUrl = String(urlInput || prompt("Masukkan URL tautan (https://...):", "https://") || "").trim();
-    if (!rawUrl) return;
+    if (!rawUrl) {
+      restoreScroll(pos);
+      return;
+    }
     const safeUrl = /^(https?:\/\/|mailto:)/i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
     const label = String(labelInput || selectedText || safeUrl).trim();
     if (selectedText) {
@@ -373,24 +411,32 @@ function triggerEditorImagePicker() {
       document.execCommand("insertHTML", false, `<a href="${safeUrl}" target="_blank" rel="noopener">${label}</a>`);
     }
     syncTextareaFromRich();
+    restoreScroll(pos);
   };
 
   window.insertImageFromSource = function (srcInput = "", altInput = "") {
-    re.focus();
+    const pos = captureScroll();
+    restoreSelection();
     const src = String(srcInput || prompt("Masukkan URL atau path gambar:", "") || "").trim();
-    if (!src) return;
+    if (!src) {
+      restoreScroll(pos);
+      return;
+    }
     const alt = String(altInput || "Ilustrasi").trim();
     const safeAlt = alt.replace(/"/g, "&quot;");
     const imgHtml = `<img src="${src}" alt="${safeAlt}" /><p><br></p>`;
     document.execCommand("insertHTML", false, imgHtml);
     syncTextareaFromRich();
+    restoreScroll(pos);
   };
 
-  const toolbar = document.querySelector(".toolbar");
   if (toolbar) {
     toolbar.addEventListener("pointerdown", (e) => {
       const btn = e.target.closest("button");
-      if (btn) e.preventDefault();
+      if (btn) {
+        saveSelection();
+        e.preventDefault();
+      }
     }, true);
 
     toolbar.addEventListener("click", (e) => {
@@ -404,6 +450,8 @@ function triggerEditorImagePicker() {
       e.preventDefault();
       e.stopPropagation();
 
+      const pos = captureScroll();
+
       if (act) {
         if (act === "undo") window.editorUndo();
         else if (act === "redo") window.editorRedo();
@@ -411,31 +459,18 @@ function triggerEditorImagePicker() {
         else if (act === "strike") window.insertStrikethrough();
         else if (act === "link") window.insertLink();
         else if (act === "image" && typeof triggerEditorImagePicker === "function") triggerEditorImagePicker();
+        restoreScroll(pos);
         return;
       }
 
-      re.focus();
-      if (wrap === "**") {
-        document.execCommand("bold");
-        syncTextareaFromRich();
-      } else if (wrap === "*") {
-        document.execCommand("italic");
-        syncTextareaFromRich();
-      } else if (wrap === "__") {
-        document.execCommand("underline");
-        syncTextareaFromRich();
-      } else if (prefix === "# ") {
-        document.execCommand("formatBlock", false, "h1");
-        syncTextareaFromRich();
-      } else if (prefix === "## ") {
-        document.execCommand("formatBlock", false, "h2");
-        syncTextareaFromRich();
-      } else if (prefix === "> ") {
-        window.insertBlockQuote();
-      } else if (prefix === "- ") {
-        document.execCommand("insertUnorderedList");
-        syncTextareaFromRich();
-      }
+      if (wrap === "**") runRichCommand("bold");
+      else if (wrap === "*") runRichCommand("italic");
+      else if (wrap === "__") runRichCommand("underline");
+      else if (prefix === "# ") runRichCommand("formatBlock", "h1");
+      else if (prefix === "## ") runRichCommand("formatBlock", "h2");
+      else if (prefix === "- ") runRichCommand("insertUnorderedList");
+
+      restoreScroll(pos);
     }, true);
   }
 
