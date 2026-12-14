@@ -884,3 +884,38 @@ details.cq > summary small { color: var(--muted); font-variant-numeric: tabular-
 #plotSvg.is-panning {
   cursor: grabbing;
 }
+
+#editor {
+  display: none !important;
+}
+
+#richEditor {
+  min-height: 55vh;
+  padding: 14px 16px;
+  line-height: 1.75;
+  outline: none;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+#richEditor:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+#richEditor img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 8px 0;
+  display: block;
+}
+
+#richEditor blockquote {
+  border-left: 3px solid currentColor;
+  margin: 8px 0;
+  padding-left: 12px;
+  opacity: 0.9;
+}
