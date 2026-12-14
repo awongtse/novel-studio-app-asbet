@@ -574,3 +574,9 @@ function notifyEditorChanged(el) {
 
   syncRichFromTextarea();
 })();
+
+setInterval(() => {
+  const re = document.getElementById("richEditor");
+  const isVisible = Boolean(re && re.offsetParent !== null);
+  document.body.classList.toggle("editor-active", isVisible);
+}, 200);

@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Novel Studio — stylesheet
    Struktur: 1) Token warna & tipografi  2) Dasar  3) Layout  4) Komponen
              5) Editor  6) Riwayat & diff  7) Responsif
@@ -120,7 +120,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  position: sticky;
+  position: static;
   top: 0;
   z-index: 5;
 }
@@ -146,7 +146,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-radius: 12px;
   padding: 16px;
   height: fit-content;
-  position: sticky;
+  position: static;
   top: 84px;
 }
 .project { padding: 4px 8px 16px; border-bottom: 1px solid #ffffff1f; margin-bottom: 12px; }
@@ -928,9 +928,19 @@ details.cq > summary small { color: var(--muted); font-variant-numeric: tabular-
 }
 
 .toolbar {
-  position: sticky;
+  position: static;
   top: 0;
   z-index: 50;
   background: var(--bg, #141414);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.toolbar {
+  position: static !important;
+}
+
+body:not(.editor-active) .toolbar,
+#authView:not(.hidden) ~ * .toolbar,
+.login-screen:not(.hidden) .toolbar {
+  display: none !important;
 }
