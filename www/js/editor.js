@@ -258,3 +258,186 @@ function triggerEditorImagePicker() {
   }
   picker.click();
 }
+
+(function setupRichTextSurface() {
+  const ta = document.getElementById("editor");
+  const re = document.getElementById("richEditor");
+  if (!ta || !re) return;
+
+  let syncingFromTa = false;
+  let syncingFromRe = false;
+
+  function looksLikeHtml(str) {
+    return /<\/?(p|div|br|b|strong|i|em|u|s|strike|h1|h2|blockquote|ul|ol|li|img|a|hr)\b/i.test(str || "");
+  }
+
+  function plainTextToHtml(text) {
+    const clean = String(text || "").replace(/\r\n/g, "\n");
+    if (!clean.trim()) return "";
+    return clean
+      .split(/\n{2,}/)
+      .map((para) => {
+        const escaped = para
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\n/g, "<br>");
+        return `<p>${escaped}</p>`;
+      })
+      .join("");
+  }
+
+  function syncRichFromTextarea() {
+    if (syncingFromRe) return;
+    syncingFromTa = true;
+    const val = ta.value || "";
+    const nextHtml = looksLikeHtml(val) ? val : plainTextToHtml(val);
+    if (re.innerHTML !== nextHtml) {
+      re.innerHTML = nextHtml;
+    }
+    re.contentEditable = ta.readOnly ? "false" : "true";
+    syncingFromTa = false;
+  }
+
+  function syncTextareaFromRich() {
+    if (syncingFromTa) return;
+    syncingFromRe = true;
+    const currentHtml = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
+    ta.value = currentHtml;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    if (typeof renderStats === "function") renderStats();
+    if (typeof persist === "function") persist();
+    syncingFromRe = false;
+  }
+
+  re.addEventListener("input", () => {
+    syncTextareaFromRich();
+  });
+
+  const taProto = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+  if (taProto && taProto.set) {
+    Object.defineProperty(ta, "value", {
+      get() {
+        return taProto.get.call(this);
+      },
+      set(v) {
+        taProto.set.call(this, v);
+        syncRichFromTextarea();
+      },
+      configurable: true
+    });
+  }
+
+  const lockBtn = document.getElementById("lockBtn");
+  if (lockBtn) {
+    lockBtn.addEventListener("click", () => {
+      setTimeout(syncRichFromTextarea, 0);
+    });
+  }
+
+  window.editorUndo = function () {
+    re.focus();
+    document.execCommand("undo");
+    syncTextareaFromRich();
+  };
+
+  window.editorRedo = function () {
+    re.focus();
+    document.execCommand("redo");
+    syncTextareaFromRich();
+  };
+
+  window.insertBlockQuote = function () {
+    re.focus();
+    document.execCommand("formatBlock", false, "blockquote");
+    syncTextareaFromRich();
+  };
+
+  window.insertStrikethrough = function () {
+    re.focus();
+    document.execCommand("strikeThrough");
+    syncTextareaFromRich();
+  };
+
+  window.insertLink = function (urlInput = "", labelInput = "") {
+    re.focus();
+    const sel = window.getSelection();
+    const selectedText = sel && sel.toString().trim() ? sel.toString().trim() : "";
+    const rawUrl = String(urlInput || prompt("Masukkan URL tautan (https://...):", "https://") || "").trim();
+    if (!rawUrl) return;
+    const safeUrl = /^(https?:\/\/|mailto:)/i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+    const label = String(labelInput || selectedText || safeUrl).trim();
+    if (selectedText) {
+      document.execCommand("createLink", false, safeUrl);
+    } else {
+      document.execCommand("insertHTML", false, `<a href="${safeUrl}" target="_blank" rel="noopener">${label}</a>`);
+    }
+    syncTextareaFromRich();
+  };
+
+  window.insertImageFromSource = function (srcInput = "", altInput = "") {
+    re.focus();
+    const src = String(srcInput || prompt("Masukkan URL atau path gambar:", "") || "").trim();
+    if (!src) return;
+    const alt = String(altInput || "Ilustrasi").trim();
+    const safeAlt = alt.replace(/"/g, "&quot;");
+    const imgHtml = `<img src="${src}" alt="${safeAlt}" /><p><br></p>`;
+    document.execCommand("insertHTML", false, imgHtml);
+    syncTextareaFromRich();
+  };
+
+  const toolbar = document.querySelector(".toolbar");
+  if (toolbar) {
+    toolbar.addEventListener("pointerdown", (e) => {
+      const btn = e.target.closest("button");
+      if (btn) e.preventDefault();
+    }, true);
+
+    toolbar.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      const act = btn.getAttribute("data-action");
+      const wrap = btn.getAttribute("data-wrap");
+      const prefix = btn.getAttribute("data-prefix");
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (act) {
+        if (act === "undo") window.editorUndo();
+        else if (act === "redo") window.editorRedo();
+        else if (act === "quote") window.insertBlockQuote();
+        else if (act === "strike") window.insertStrikethrough();
+        else if (act === "link") window.insertLink();
+        else if (act === "image" && typeof triggerEditorImagePicker === "function") triggerEditorImagePicker();
+        return;
+      }
+
+      re.focus();
+      if (wrap === "**") {
+        document.execCommand("bold");
+        syncTextareaFromRich();
+      } else if (wrap === "*") {
+        document.execCommand("italic");
+        syncTextareaFromRich();
+      } else if (wrap === "__") {
+        document.execCommand("underline");
+        syncTextareaFromRich();
+      } else if (prefix === "# ") {
+        document.execCommand("formatBlock", false, "h1");
+        syncTextareaFromRich();
+      } else if (prefix === "## ") {
+        document.execCommand("formatBlock", false, "h2");
+        syncTextareaFromRich();
+      } else if (prefix === "> ") {
+        window.insertBlockQuote();
+      } else if (prefix === "- ") {
+        document.execCommand("insertUnorderedList");
+        syncTextareaFromRich();
+      }
+    }, true);
+  }
+
+  syncRichFromTextarea();
+})();
