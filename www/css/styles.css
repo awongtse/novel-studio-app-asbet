@@ -926,3 +926,11 @@ details.cq > summary small { color: var(--muted); font-variant-numeric: tabular-
   border-color: #2f5d3a;
   font-weight: 700;
 }
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--bg, #141414);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}

@@ -167,7 +167,8 @@ function notifyEditorChanged(el) {
 }
 
 
-(function setupRichTextEditorV2() {
+
+(function setupRichTextEditorV3() {
   const ta = document.getElementById("editor");
   const re = document.getElementById("richEditor");
   const toolbar = document.querySelector(".toolbar");
@@ -177,8 +178,15 @@ function notifyEditorChanged(el) {
   let syncingFromRe = false;
   let savedRange = null;
 
+  const FORMAT_SPECS = {
+    bold: { cmd: "bold", tags: ["B", "STRONG"], selector: '.toolbar button[data-wrap="**"]' },
+    italic: { cmd: "italic", tags: ["I", "EM"], selector: '.toolbar button[data-wrap="*"]' },
+    underline: { cmd: "underline", tags: ["U"], selector: '.toolbar button[data-wrap="__"]' },
+    strike: { cmd: "strikeThrough", tags: ["S", "STRIKE", "DEL"], selector: '.toolbar button[data-action="strike"]' }
+  };
+
   function looksLikeHtml(str) {
-    return /<\/?(p|div|br|b|strong|i|em|u|s|strike|h1|h2|blockquote|ul|ol|li|img|a|hr)\b/i.test(str || "");
+    return /<\/?(p|div|br|b|strong|i|em|u|s|strike|del|h1|h2|blockquote|ul|ol|li|img|a|hr)\b/i.test(str || "");
   }
 
   function plainTextToHtml(text) {
@@ -233,25 +241,89 @@ function notifyEditorChanged(el) {
     });
   }
 
+  function getActiveNode() {
+    const sel = window.getSelection();
+    let node = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startContainer : null;
+    if (!node && savedRange) node = savedRange.startContainer;
+    if (!node || !re.contains(node)) return null;
+    return node.nodeType === 3 ? node.parentElement : node;
+  }
+
+  function findAncestorTag(node, tagList) {
+    let cur = node && node.nodeType === 3 ? node.parentElement : node;
+    while (cur && cur !== re) {
+      if (cur.tagName && tagList.includes(cur.tagName.toUpperCase())) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+
+  function isFormatActive(key) {
+    const spec = FORMAT_SPECS[key];
+    if (!spec) return false;
+    const node = getActiveNode();
+    if (node && findAncestorTag(node, spec.tags)) {
+      return true;
+    }
+    try {
+      return Boolean(document.queryCommandState(spec.cmd));
+    } catch (_) {
+      return false;
+    }
+  }
+
   function updateActiveStates() {
     if (!toolbar) return;
-    const map = [
-      { sel: '.toolbar button[data-wrap="**"]', cmd: "bold" },
-      { sel: '.toolbar button[data-wrap="*"]', cmd: "italic" },
-      { sel: '.toolbar button[data-wrap="__"]', cmd: "underline" },
-      { sel: '.toolbar button[data-action="strike"]', cmd: "strikeThrough" }
-    ];
-    map.forEach(({ sel, cmd }) => {
-      const btn = toolbar.querySelector(sel);
+    Object.keys(FORMAT_SPECS).forEach((key) => {
+      const spec = FORMAT_SPECS[key];
+      const btn = toolbar.querySelector(spec.selector);
       if (!btn) return;
-      let active = false;
-      try {
-        active = document.queryCommandState(cmd);
-      } catch (_) {
-        active = false;
-      }
-      btn.classList.toggle("is-active", Boolean(active));
+      btn.classList.toggle("is-active", isFormatActive(key));
     });
+  }
+
+  function cleanupEmptyFormatTags() {
+    re.querySelectorAll("b, strong, i, em, u, s, strike, del").forEach((el) => {
+      if (!el.textContent && !el.querySelector("img, br")) {
+        el.remove();
+      }
+    });
+  }
+
+  // Memecah tag format tertentu tepat di posisi kursor kosong agar bisa dimatikan satu per satu tanpa nyangkut
+  function splitOutOfTagAtCaret(range, targetTagEl) {
+    if (!targetTagEl || !targetTagEl.parentNode) return false;
+
+    const afterRange = document.createRange();
+    afterRange.setStart(range.startContainer, range.startOffset);
+    afterRange.setEndAfter(targetTagEl);
+    const trailingFragment = afterRange.extractContents();
+
+    const marker = document.createTextNode("\u200B");
+    const parent = targetTagEl.parentNode;
+    const nextSibling = targetTagEl.nextSibling;
+
+    parent.insertBefore(marker, nextSibling);
+    if (trailingFragment.textContent || trailingFragment.querySelector("*")) {
+      parent.insertBefore(trailingFragment, marker.nextSibling);
+    }
+
+    if (!targetTagEl.textContent && !targetTagEl.querySelector("img, br")) {
+      targetTagEl.remove();
+    }
+
+    const newRange = document.createRange();
+    newRange.setStart(marker, 1);
+    newRange.collapse(true);
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(newRange);
+      savedRange = newRange.cloneRange();
+    }
+    return true;
   }
 
   function syncRichFromTextarea() {
@@ -270,7 +342,8 @@ function notifyEditorChanged(el) {
   function syncTextareaFromRich() {
     if (syncingFromTa) return;
     syncingFromRe = true;
-    const currentHtml = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
+    const cleanHtml = re.innerHTML.replace(/\u200B/g, "");
+    const currentHtml = cleanHtml.trim() === "<br>" ? "" : cleanHtml;
     ta.value = currentHtml;
     ta.dispatchEvent(new Event("input", { bubbles: true }));
     if (typeof renderStats === "function") renderStats();
@@ -280,16 +353,35 @@ function notifyEditorChanged(el) {
     updateActiveStates();
   }
 
-  function getClosestBlockquote() {
+  function toggleInlineFormat(key) {
+    const spec = FORMAT_SPECS[key];
+    if (!spec) return;
+    const pos = captureScroll();
+
+    if (!restoreSelection()) {
+      re.focus({ preventScroll: true });
+    }
+
     const sel = window.getSelection();
-    let node = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startContainer : null;
-    if (!node && savedRange) node = savedRange.startContainer;
-    if (!node) return null;
-    if (node.nodeType === 3) node = node.parentElement;
-    return node && node.closest ? node.closest("blockquote") : null;
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    const activeEl = findAncestorTag(range.startContainer, spec.tags);
+
+    if (range.collapsed && activeEl) {
+      // Kursor kosong di dalam tag format -> pecah & keluar dari tag tersebut
+      splitOutOfTagAtCaret(range, activeEl);
+    } else {
+      try {
+        document.execCommand(spec.cmd, false, null);
+      } catch (_) {}
+      cleanupEmptyFormatTags();
+    }
+
+    syncTextareaFromRich();
+    restoreScroll(pos);
   }
 
-  function runRichCommand(cmd, value = null) {
+  function runBlockCommand(cmd, value = null) {
     const pos = captureScroll();
     if (!restoreSelection()) {
       re.focus({ preventScroll: true });
@@ -301,7 +393,28 @@ function notifyEditorChanged(el) {
     restoreScroll(pos);
   }
 
+  function getClosestBlockquote() {
+    const node = getActiveNode();
+    return node && node.closest ? node.closest("blockquote") : null;
+  }
+
   re.addEventListener("input", () => {
+    // Hapus karakter zero-width setelah user mengetik karakter nyata
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      const node = sel.getRangeAt(0).startContainer;
+      if (node && node.nodeType === 3 && node.nodeValue && node.nodeValue.includes("\u200B") && node.nodeValue.length > 1) {
+        const offset = sel.getRangeAt(0).startOffset;
+        const removedBefore = (node.nodeValue.slice(0, offset).match(/\u200B/g) || []).length;
+        node.nodeValue = node.nodeValue.replace(/\u200B/g, "");
+        const r = document.createRange();
+        const nextOffset = Math.max(0, Math.min(node.nodeValue.length, offset - removedBefore));
+        r.setStart(node, nextOffset);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+    }
     syncTextareaFromRich();
   });
 
@@ -337,14 +450,7 @@ function notifyEditorChanged(el) {
     try {
       document.execCommand("undo");
     } catch (_) {}
-    syncingFromRe = true;
-    ta.value = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
-    ta.dispatchEvent(new Event("input", { bubbles: true }));
-    if (typeof renderStats === "function") renderStats();
-    if (typeof persist === "function") persist();
-    syncingFromRe = false;
-    saveSelection();
-    updateActiveStates();
+    syncTextareaFromRich();
     restoreScroll(pos);
   };
 
@@ -354,14 +460,7 @@ function notifyEditorChanged(el) {
     try {
       document.execCommand("redo");
     } catch (_) {}
-    syncingFromRe = true;
-    ta.value = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
-    ta.dispatchEvent(new Event("input", { bubbles: true }));
-    if (typeof renderStats === "function") renderStats();
-    if (typeof persist === "function") persist();
-    syncingFromRe = false;
-    saveSelection();
-    updateActiveStates();
+    syncTextareaFromRich();
     restoreScroll(pos);
   };
 
@@ -370,7 +469,6 @@ function notifyEditorChanged(el) {
     restoreSelection();
     const bq = getClosestBlockquote();
     if (bq) {
-      // Keluarkan dari blockquote ke paragraf biasa
       const p = document.createElement("p");
       p.innerHTML = bq.innerHTML || "<br>";
       bq.parentNode.replaceChild(p, bq);
@@ -384,13 +482,13 @@ function notifyEditorChanged(el) {
       }
       syncTextareaFromRich();
     } else {
-      runRichCommand("formatBlock", "blockquote");
+      runBlockCommand("formatBlock", "blockquote");
     }
     restoreScroll(pos);
   };
 
   window.insertStrikethrough = function () {
-    runRichCommand("strikeThrough");
+    toggleInlineFormat("strike");
   };
 
   window.insertLink = function (urlInput = "", labelInput = "") {
@@ -456,19 +554,19 @@ function notifyEditorChanged(el) {
         if (act === "undo") window.editorUndo();
         else if (act === "redo") window.editorRedo();
         else if (act === "quote") window.insertBlockQuote();
-        else if (act === "strike") window.insertStrikethrough();
+        else if (act === "strike") toggleInlineFormat("strike");
         else if (act === "link") window.insertLink();
         else if (act === "image" && typeof triggerEditorImagePicker === "function") triggerEditorImagePicker();
         restoreScroll(pos);
         return;
       }
 
-      if (wrap === "**") runRichCommand("bold");
-      else if (wrap === "*") runRichCommand("italic");
-      else if (wrap === "__") runRichCommand("underline");
-      else if (prefix === "# ") runRichCommand("formatBlock", "h1");
-      else if (prefix === "## ") runRichCommand("formatBlock", "h2");
-      else if (prefix === "- ") runRichCommand("insertUnorderedList");
+      if (wrap === "**") toggleInlineFormat("bold");
+      else if (wrap === "*") toggleInlineFormat("italic");
+      else if (wrap === "__") toggleInlineFormat("underline");
+      else if (prefix === "# ") runBlockCommand("formatBlock", "h1");
+      else if (prefix === "## ") runBlockCommand("formatBlock", "h2");
+      else if (prefix === "- ") runBlockCommand("insertUnorderedList");
 
       restoreScroll(pos);
     }, true);
