@@ -1,0 +1,16 @@
+# /etc/caddy/Caddyfile
+# Ganti dengan subdomain milikmu. Catatan DNS (A record) harus sudah mengarah ke IP VPS.
+
+# 1) Server sinkronisasi (wajib)
+sync.contohdomain.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:8787
+}
+
+# 2) Opsional: sajikan aplikasi Novel Studio dari domain sendiri, supaya semua perangkat
+#    membuka alamat yang sama (data lokal browser terikat pada alamat/origin).
+novel.contohdomain.com {
+	root * /var/www/novelstudio
+	encode gzip
+	file_server
+}

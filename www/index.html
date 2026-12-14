@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Novel Studio — Writing & Version Control</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      /* Terapkan palet, mode warna, dan bahasa sebelum render pertama agar tidak berkedip. */
+      try {
+        var r = document.documentElement, p = localStorage.getItem("ns-palette"), m = localStorage.getItem("ns-theme"), l = localStorage.getItem("ns-lang");
+        if (p && p !== "earth") r.dataset.palette = p;
+        if (m === "dark" || (m === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) r.dataset.theme = "dark";
+        if (l && l !== "id") r.classList.add("i18n-pending");
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-plot" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="4" width="7" height="5" rx="1"/><rect x="8" y="15" width="8" height="5" rx="1"/><path d="M10 6.5h4M6.5 9v3.5h11V9M12 12.5V15"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+      <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></symbol>
+      <symbol id="i-impact" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="20" r="2"/><path d="M6.5 7.5 10 10.5M17.5 7.5 14 10.5M12 14.5V18"/></symbol>
+      <symbol id="i-ai" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+      <symbol id="i-logo" viewBox="0 0 24 24">
+        <path
+          d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z"
+        />
+      </symbol>
+      <symbol id="i-write" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24">
+        <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+      </symbol>
+      <symbol id="i-branch" viewBox="0 0 24 24">
+        <circle cx="6" cy="5" r="2" />
+        <circle cx="6" cy="19" r="2" />
+        <circle cx="18" cy="8" r="2" />
+        <path d="M6 7v10M18 10c0 4-6 3-12 7" />
+      </symbol>
+      <symbol id="i-restore" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></symbol>
+      <symbol id="i-insights" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"
+        />
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />
+      </symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M5 4h14" /></symbol>
+    </svg>
+
+    <header class="top">
+      <div class="top-left">
+        <button id="brandHome" class="brand brand-btn" title="Kembali ke Beranda" aria-label="Kembali ke Beranda">
+          <svg class="ico"><use href="#i-logo"/></svg> Novel <span>Studio</span>
+        </button>
+        <nav class="crumbs" id="crumbs" aria-label="Posisi sekarang"></nav>
+      </div>
+      <div class="topright">
+        <span id="storageStatus" class="muted small">Memuat penyimpanan…</span>
+        <button id="abAllow" class="hidden" title="Izinkan akses ke folder backup">Izinkan backup</button>
+        <button id="exportBtn" class="nav-icon" data-tip="Unduh backup novel ini (JSON)" aria-label="Unduh backup novel ini (JSON)"><svg class="ico"><use href="#i-down"/></svg></button>
+        <button id="importBtn" class="nav-icon" data-tip="Pulihkan dari file backup" aria-label="Pulihkan dari file backup"><svg class="ico"><use href="#i-up"/></svg></button>
+        <button id="themeBtn" class="nav-icon" data-tip="Beralih ke tema gelap" aria-label="Beralih ke tema gelap"><svg class="ico"><use href="#i-moon"/></svg></button>
+        <button id="logoutBtn" class="nav-icon" data-tip="Keluar dari akun" aria-label="Keluar dari akun"><svg class="ico"><use href="#i-out"/></svg></button>
+        <div class="user-wrap">
+          <button id="userChip" class="nav-icon avatar-btn" data-tip="Profil saya" aria-label="Profil saya" aria-haspopup="menu" aria-expanded="false" aria-controls="userMenu"></button>
+          <div id="userMenu" class="user-menu hidden" role="menu" aria-label="Menu profil">
+            <div class="um-head"><span id="umAvatar"></span><span class="um-text"><small id="umGreet"></small><b id="umName"></b><small id="umUser"></small></span></div>
+            <button role="menuitem" data-um="profile">Pengaturan profil</button>
+            <button role="menuitem" data-um="prefs">Preferensi menulis</button>
+            <button role="menuitem" data-um="security">Keamanan akun</button>
+            <button role="menuitem" data-um="data">Data</button>
+          </div>
+        </div>
+        <input id="importFile" type="file" accept="application/json" class="hidden" />
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sb-profile">
+          <button id="sbProfile" class="sb-who" aria-expanded="false" aria-controls="sbMenu">
+            <span id="sbAvatar"></span>
+            <span class="sb-text"><small id="sbGreet"></small><b id="sbName"></b></span>
+            <svg class="ico"><use href="#i-chev"/></svg>
+          </button>
+          <div id="sbMenu" class="sb-menu hidden">
+            <button data-account="profile">Pengaturan profil</button>
+            <button data-account="prefs">Preferensi menulis</button>
+            <button data-account="security">Keamanan akun</button>
+            <button data-account="data">Data</button>
+          </div>
+        </div>
+        <div class="sb-goal" id="sbGoal" aria-label="Target menulis hari ini"></div>
+        <div class="sb-recent" id="sbRecent">
+          <div class="sb-title">Terakhir dibuka</div>
+          <div id="sbRecentList"></div>
+        </div>
+        <div class="nav nav-top">
+          <button class="active" data-tab="write" aria-expanded="true" aria-controls="structSide"><svg class="ico"><use href="#i-write" /></svg> Editor <svg class="ico chev"><use href="#i-chev" /></svg></button>
+        </div>
+        <div id="structSide" class="struct-side">
+          <div class="structure">
+          <div class="row between">
+            <strong>Struktur naskah</strong>
+            <span class="row"><button id="addChapter">+ Bab</button><button id="addScene">+ Adegan</button></span>
+          </div>
+          <div id="outline" class="outline"></div>
+          <div class="row">
+            <button id="docUp" aria-label="Naikkan">↑</button><button id="docDown" aria-label="Turunkan">↓</button>
+            <button id="docDelete" aria-label="Hapus bagian ini">Hapus</button>
+          </div>
+          <div class="row structure-extra">
+            <select id="docParent" aria-label="Pindahkan adegan ke bab"></select>
+            <button id="docConvert">Jadikan bab</button>
+          </div>
+          <div id="docPlots" class="small"></div>
+          <div id="docWorld" class="small"></div>
+          <button id="exportDocBtn" class="wide">Ekspor naskah</button>
+        </div>
+        </div>
+        <div class="nav">
+          <button data-tab="search"><svg class="ico"><use href="#i-search"/></svg> Cari &amp; ganti</button
+          ><button data-tab="plot"><svg class="ico"><use href="#i-plot"/></svg> Plot</button
+          ><button data-tab="world"><svg class="ico"><use href="#i-world"/></svg> Dunia</button
+          ><button data-tab="impact"><svg class="ico"><use href="#i-impact"/></svg> Dampak</button
+          ><button data-tab="ai"><svg class="ico"><use href="#i-ai"/></svg> Review AI</button
+          ><button data-tab="history">
+            <svg class="ico"><use href="#i-history" /></svg> History</button
+          ><button data-tab="compare">
+            <svg class="ico"><use href="#i-compare" /></svg> Compare</button
+          ><button data-tab="branches">
+            <svg class="ico"><use href="#i-branch" /></svg> Branches</button
+          ><button data-tab="restore">
+            <svg class="ico"><use href="#i-restore" /></svg> Restore</button
+          ><button data-tab="insights">
+            <svg class="ico"><use href="#i-insights" /></svg> Insights</button
+          ><button data-tab="settings">
+            <svg class="ico"><use href="#i-settings" /></svg> Settings
+          </button>
+        </div>
+        <div class="notice small" style="margin-top: 16px">
+          Autosave menyimpan draft lokal. Commit membuat versi permanen di riwayat.
+        </div>
+      </aside>
+      <main>
+        <div class="headrow">
+          <div>
+            <h1 id="pageTitle">Writing Studio</h1>
+            <div class="muted">Tulis dengan nyaman. Setiap revisi punya jejak yang bisa ditelusuri.</div>
+          </div>
+          <div class="row">
+            <span class="pill good" id="branchPill">main</span
+            ><span class="pill" id="activeVersion">v1.0</span>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="wordStat">0</b><span>Kata di draft</span></div>
+          <div class="stat"><b id="commitStat">0</b><span>Total versi</span></div>
+          <div class="stat"><b id="addedStat">0</b><span>Kata ditambahkan</span></div>
+          <div class="stat"><b id="branchStat">1</b><span>Cabang</span></div>
+        </div>
+        <section id="writeView">
+          <div class="editorwrap">
+            <div class="editorhead">
+              <input id="docTitle" value="Bab 1 — Awal Perjalanan" aria-label="Judul naskah" />
+              <div class="row">
+                
+                <button id="focusBtn">Fokus</button><button class="primary" id="commitBtn">＋ Commit</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button data-wrap="**">B</button><button data-wrap="*"><i>I</i></button
+              ><button data-wrap="__"><u>U</u></button><button data-prefix="# ">H1</button
+              ><button data-prefix="## ">H2</button><button data-prefix="> ">❝</button
+              ><button data-prefix="- ">• List</button><button id="insertScene">+ Scene break</button>
+            </div>
+            <textarea id="editor" spellcheck="true" placeholder="Mulai menulis cerita di sini…"></textarea>
+            <div class="editorfoot">
+              <span id="wordCount">0 kata · 0 karakter</span><span id="saveState">Autosave aktif</span>
+            </div>
+          </div>
+          <div class="panel" style="margin-top: 14px">
+            <h2>Commit perubahan</h2>
+            <div class="muted small">
+              Selesaikan satu rangkaian revisi, lalu buat commit dengan judul dan catatan yang jelas.
+            </div>
+            <div class="row" style="margin-top: 10px">
+              <button class="primary" id="quickCommit">Commit revision</button
+              ><button id="newSnapshot">Buat snapshot</button><button id="lockBtn">Kunci naskah</button>
+            </div>
+          </div>
+        </section>
+        <section id="homeView" class="hidden">
+          <div class="panel">
+            <div class="row between"><h2>Novel saya</h2><div class="chips" id="hmStats"></div></div>
+            <div id="hmNovels" class="novel-grid"></div>
+          </div>
+          <div class="panel" id="hmTemplatesPanel">
+            <h2>Template</h2>
+            <p class="muted small">Pilih struktur siap pakai: bab, adegan, titik plot, dan catatan dunia awal. Semuanya bisa diubah setelah novel dibuat.</p>
+            <div id="hmTemplates" class="tpl-grid"></div>
+          </div>
+        </section>
+        <section id="accountView" class="hidden">
+          <div class="tabs acct-tabs" id="acctTabs" role="tablist" aria-label="Pengaturan akun">
+            <button data-account="profile" role="tab">Pengaturan profil</button><button data-account="prefs" role="tab">Preferensi menulis</button><button data-account="security" role="tab">Keamanan akun</button><button data-account="data" role="tab">Data</button>
+          </div>
+          <div class="acct-pane" id="acctProfile">
+            <div class="panel">
+              <h2>Pengaturan profil</h2>
+              <div class="pf-photo">
+                <div id="pfAvatarEdit"></div>
+                <div class="grow">
+                  <div class="row"><button id="pfPhotoBtn">Unggah foto</button><button id="pfPhotoDel">Hapus foto</button><input type="file" id="pfPhotoInput" accept="image/*" hidden /></div>
+                  <div class="small muted pf-sw-label">Warna avatar</div>
+                  <div id="pfSwatches" class="swatches" role="radiogroup" aria-label="Warna avatar"></div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="field grow"><label for="pfDisplay">Nama tampilan</label><input id="pfDisplay" maxlength="40" /></div>
+                <div class="field grow"><label for="pfPenInput">Nama pena (dipakai sebagai nama penulis di ekspor)</label><input id="pfPenInput" maxlength="40" /></div>
+              </div>
+              <div class="field"><label for="pfBioInput">Bio singkat <span class="muted" id="pfBioCount"></span></label><textarea id="pfBioInput" maxlength="280" placeholder="Ceritakan sedikit tentang dirimu sebagai penulis"></textarea></div>
+              <div class="row"><button class="primary" id="pfSave">Simpan profil</button><span class="muted small" id="pfSince"></span></div>
+            </div>
+          </div>
+          <div class="acct-pane hidden" id="acctPrefs">
+            <div class="panel">
+              <h2>Preferensi menulis</h2>
+              <div class="row">
+                <div class="field grow"><label for="pfTheme">Mode warna</label><select id="pfTheme"><option value="light">Terang</option><option value="dark">Gelap</option><option value="system">Ikuti sistem</option></select></div>
+                <div class="field grow"><label for="pfLang">Bahasa antarmuka</label><select id="pfLang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></div>
+                <div class="field grow"><label for="pfFont">Huruf editor</label><select id="pfFont"><option value="serif">Serif (Newsreader)</option><option value="sans">Sans (Hanken Grotesk)</option><option value="mono">Monospasi</option></select></div>
+                <div class="field grow"><label for="pfSize">Ukuran huruf</label><select id="pfSize"><option>16</option><option>17</option><option>18</option><option>20</option><option>22</option><option>24</option></select></div>
+                <div class="field grow"><label for="pfLh">Jarak baris</label><select id="pfLh"><option>1.5</option><option>1.65</option><option>1.85</option><option>2.1</option></select></div>
+                <div class="field grow"><label for="pfGoal">Target kata harian</label><input id="pfGoal" type="number" min="50" max="20000" step="50" /></div>
+              </div>
+              <div class="field"><label id="pfPalLabel">Palet warna</label><div id="pfPalettes" class="palettes" role="radiogroup" aria-labelledby="pfPalLabel"></div></div>
+              <p id="pfSample" class="pf-sample">Pagi itu, keributan pecah di dermaga Canggu. Sawung berdiri di antara kerumunan, matanya mengikuti seorang lelaki yang berusaha menyelinap.</p>
+            </div>
+          </div>
+          <div class="acct-pane hidden" id="acctSecurity">
+            <div class="panel">
+              <h2>Keamanan akun</h2>
+              <div class="row">
+                <div class="field grow"><label for="pfUsername">Nama pengguna</label><input id="pfUsername" autocomplete="username" /></div>
+                <button id="pfUserSave">Ubah nama pengguna</button>
+              </div>
+              <div class="row">
+                <div class="field grow"><label for="pwOld">Kata sandi lama</label><input id="pwOld" type="password" autocomplete="current-password" /></div>
+                <div class="field grow"><label for="pwNew">Kata sandi baru</label><input id="pwNew" type="password" autocomplete="new-password" /></div>
+                <div class="field grow"><label for="pwNew2">Ulangi kata sandi baru</label><input id="pwNew2" type="password" autocomplete="new-password" /></div>
+              </div>
+              <button id="pwSave">Ganti kata sandi</button>
+            </div>
+          </div>
+          <div class="acct-pane hidden" id="acctData">
+            <div class="panel">
+              <h2>Data &amp; akun</h2>
+              <p class="muted small">Akun dan novelmu tersimpan di browser ini. Unduh salinan secara berkala. Setiap novel diunduh sebagai file JSON yang bisa dipulihkan lewat “Restore backup”. Backup otomatis ke folder dan sinkronisasi cloud ada di Settings.</p>
+              <div class="row"><button id="pfDownload">Unduh semua novel (.zip)</button><button class="danger" id="pfDelete">Hapus akun…</button></div>
+            </div>
+          </div>
+        </section>
+        <section id="searchView" class="hidden">
+          <div class="panel">
+            <h2>Cari &amp; ganti di seluruh naskah</h2>
+            <div class="row">
+              <div class="field grow"><label for="srQuery">Cari</label><input id="srQuery" type="search" placeholder="kata atau pola" /></div>
+              <div class="field grow"><label for="srReplace">Ganti dengan</label><input id="srReplace" placeholder="(kosong = hapus)" /></div>
+            </div>
+            <div class="row small opts">
+              <label><input type="checkbox" id="srCase" /> Huruf besar/kecil</label>
+              <label><input type="checkbox" id="srWhole" /> Kata utuh</label>
+              <label><input type="checkbox" id="srRegex" /> Regex</label>
+              <label><input type="checkbox" id="srKeepCase" checked /> Ikuti huruf besar</label>
+              <select id="srScope" aria-label="Cakupan"><option value="all">Seluruh naskah</option><option value="doc">Bagian yang dibuka saja</option></select>
+            </div>
+            <div class="row">
+              <button class="primary" id="srReplaceAll">Ganti semua</button>
+              <label class="small"><input type="checkbox" id="srAutoCommit" checked /> Buat commit otomatis sebelum mengganti</label>
+            </div>
+            <div id="srSummary" class="notice small"></div>
+            <div id="srResults" class="srresults"></div>
+          </div>
+          <div class="panel">
+            <h2>Kata yang terlalu sering muncul</h2>
+            <div class="row small opts">
+              <label>Tandai bila ≥ <input id="srFreq" type="number" min="0.5" step="0.5" value="2" /> kali per 1.000 kata</label>
+              <label>Panjang kata ≥ <input id="srMinLen" type="number" min="2" max="12" value="4" /></label>
+            </div>
+            <div id="srOver" class="chips"></div>
+            <div class="row small opts">
+              <label for="srPreviewDoc">Pratinjau sorotan:</label><select id="srPreviewDoc"></select>
+              <label><input type="checkbox" id="srHlOver" checked /> sorot kata berlebih</label>
+            </div>
+            <pre id="srPreview" class="preview"></pre>
+          </div>
+        </section>
+        <section id="worldView" class="hidden">
+          <div class="panel">
+            <div class="row between"><h2>Catatan dunia cerita</h2><button class="primary" id="worldAdd">+ Tambah</button></div>
+            <div class="tabs" id="worldTabs">
+              <button class="active" data-wtype="character">Karakter</button><button data-wtype="place">Lokasi</button><button data-wtype="event">Lini masa</button>
+            </div>
+            <div class="field"><input id="worldFilter" class="search" placeholder="Cari di catatan…" aria-label="Cari di catatan" /></div>
+            <div class="field"><select id="worldRole" class="hidden" aria-label="Filter peran karakter"></select></div>
+            <div id="worldList" class="worldcards"></div>
+          </div>
+          <div class="panel hidden" id="worldForm">
+            <h2>Detail catatan</h2>
+            <div class="field"><label for="wName">Nama / judul</label><input id="wName" /></div>
+            <div class="row">
+              <div class="field grow"><label for="wMeta" id="wMetaLabel">Peran</label><input id="wMeta" /></div>
+              <div class="field grow" id="wAliasWrap"><label for="wAliases">Nama lain (pisahkan dengan koma)</label><input id="wAliases" /></div>
+            </div>
+            <div class="field"><label for="wSummary">Ringkasan</label><input id="wSummary" /></div>
+            <div id="wCharOnly" class="hidden"></div>
+            <div class="field"><label for="wNotes">Catatan</label><textarea id="wNotes"></textarea></div>
+            <div class="field"><label>Tertaut ke bab / adegan</label><div id="wDocs" class="doclinks"></div></div>
+            <div id="wMentions" class="notice small"></div>
+            <div class="row">
+              <button class="primary" id="wSave">Simpan</button>
+              <button id="wAutoLink">Tautkan dari sebutan di naskah</button>
+              <button id="wUp" aria-label="Naikkan">↑</button><button id="wDown" aria-label="Turunkan">↓</button>
+              <button class="danger" id="wDelete">Hapus</button>
+            </div>
+          </div>
+        </section>
+        <section id="impactView" class="hidden">
+          <div class="panel">
+            <h2>Analisis dampak</h2>
+            <p class="muted small">Menelusuri hubungan antara bab/adegan, titik plot, dan catatan dunia (tautan, sebutan nama di naskah, dan alur panah plot) untuk menunjukkan bagian yang mungkin ikut terpengaruh.</p>
+            <div class="row">
+              <select id="imMode" aria-label="Sumber analisis">
+                <option value="draft">Perubahan draf sejak commit terakhir</option>
+                <option value="doc">Jika bab/adegan ini diubah…</option>
+                <option value="plot">Jika titik plot ini diubah…</option>
+                <option value="world">Jika catatan dunia ini diubah…</option>
+              </select>
+              <select id="imTarget" class="hidden" aria-label="Pilih bagian"></select>
+              <button class="primary" id="imRun">Analisis</button>
+            </div>
+            <div id="imSummary" class="notice small"></div>
+            <div id="imResults" class="pr-list"></div>
+          </div>
+        </section>
+        <section id="aiView" class="hidden">
+          <div class="panel">
+            <h2>Review AI</h2>
+            <div class="notice small">Naskah yang dipilih dikirim langsung dari browser ke api.anthropic.com memakai kunci API-mu. Kunci disimpan hanya di perangkat ini. Gunakan kunci khusus dengan batas pemakaian.</div>
+            <div class="row">
+              <div class="field grow"><label for="aiKey">Kunci API</label><input id="aiKey" type="password" autocomplete="off" /></div>
+              <div class="field grow"><label for="aiModel">Model</label><input id="aiModel" /></div>
+            </div>
+            <div class="row"><button id="aiSave">Simpan pengaturan</button><button class="danger" id="aiClear">Hapus kunci</button></div>
+          </div>
+          <div class="panel">
+            <h2>Minta review</h2>
+            <div class="row">
+              <select id="aiScope" aria-label="Cakupan review">
+                <option value="doc">Bab/adegan yang dibuka</option>
+                <option value="diff">Bagian yang berubah sejak commit terakhir</option>
+                <option value="all">Seluruh naskah (maks. 30.000 karakter)</option>
+              </select>
+              <label class="small"><input type="checkbox" id="aiContext" checked /> sertakan konteks plot &amp; dunia</label>
+            </div>
+            <div id="aiFocus" class="row small opts">
+              <label><input type="checkbox" value="alur" checked /> Alur &amp; pacing</label>
+              <label><input type="checkbox" value="karakter" checked /> Karakter</label>
+              <label><input type="checkbox" value="gaya" checked /> Gaya bahasa</label>
+              <label><input type="checkbox" value="dialog" /> Dialog</label>
+              <label><input type="checkbox" value="kontinuitas" /> Kontinuitas</label>
+            </div>
+            <div class="field"><label for="aiNote">Catatan untuk reviewer (opsional)</label><textarea id="aiNote" placeholder="mis. bab ini terasa lambat di tengah"></textarea></div>
+            <div class="row"><button class="primary" id="aiRun">Minta review</button><button id="aiCancel" class="hidden">Batalkan</button></div>
+            <div id="aiOut"></div>
+          </div>
+          <div class="panel"><h2>Review tersimpan</h2><div id="aiHistory"></div></div>
+        </section>
+        <section id="plotView" class="hidden">
+          <div class="panel">
+            <div class="row between">
+              <h2>Peta alur plot</h2>
+              <div class="row">
+                <button class="primary" id="plotAdd">+ Titik plot</button>
+                <button id="plotLinkBtn">Hubungkan</button>
+                <button id="plotLayoutBtn">Rapikan</button>
+                <button id="plotExport">Ekspor SVG</button>
+              </div>
+            </div>
+            <div class="notice small" id="plotHint"></div>
+            <div class="plotbox">
+              <div id="plotEmpty" class="empty hidden">Belum ada titik plot. Klik “+ Titik plot”, lalu tambah lagi dari titik terpilih untuk menyambungkan alur.</div>
+              <svg id="plotSvg" width="900" height="480" role="img" aria-label="Bagan alur plot"></svg>
+            </div>
+          </div>
+          <div class="panel hidden" id="plotForm">
+            <h2>Detail titik plot</h2>
+            <div class="field"><label for="plotTitle">Judul</label><input id="plotTitle" /></div>
+            <div class="row">
+              <div class="field" style="flex:1"><label for="plotType">Jenis</label><select id="plotType"></select></div>
+              <div class="field" style="flex:2"><label for="plotVersion">Ditulis pada versi</label><select id="plotVersion"></select></div>
+            </div>
+            <div class="field"><label for="plotDoc">Ditulis di bab / adegan</label><select id="plotDoc"></select></div>
+            <div class="field"><label for="plotNote">Catatan</label><textarea id="plotNote" placeholder="Apa yang terjadi, siapa terlibat, apa dampaknya?"></textarea></div>
+            <div class="row">
+              <button class="primary" id="plotSave">Simpan titik</button>
+              <button id="plotOpenVersion">Buka versi di History</button>
+              <button id="plotOpenDoc">Buka bab di editor</button>
+              <button class="danger" id="plotDelete">Hapus titik</button>
+            </div>
+          </div>
+        </section>
+        <section id="historyView" class="hidden">
+          <div class="panel">
+            <div class="row between"><h2>Pohon versi</h2><span class="pill">terbaru di atas</span></div>
+            <div id="treeEmpty" class="empty hidden">Belum ada commit. Buat commit pertama dari Editor.</div>
+            <div class="plotbox"><svg id="treeSvg" role="img" aria-label="Pohon versi"></svg></div>
+            <div id="treeActions" class="treeactions"></div>
+          </div>
+          <div class="panel">
+            <div class="row between">
+              <h2>Revision History</h2>
+              <span class="pill" id="historyCount">0 versi</span>
+            </div>
+            <input class="search" id="historySearch" placeholder="Cari versi, judul, catatan, cabang…" />
+            <div id="historyList"></div>
+          </div>
+        </section>
+        <section id="compareView" class="hidden">
+          <div class="panel">
+            <h2>Compare Versions</h2>
+            <div class="row">
+              <div class="field" style="flex: 1">
+                <label>Versi A</label
+                ><select id="compareA"></select>
+              </div>
+              <div class="field" style="flex: 1">
+                <label>Versi B</label
+                ><select id="compareB"></select>
+              </div>
+            </div>
+            <div id="diffSummary" class="notice small">Pilih dua versi untuk membandingkan.</div>
+            <div class="diff">
+              <div>
+                <b id="diffTitleA">Versi A</b>
+                <pre id="diffA"></pre>
+              </div>
+              <div>
+                <b id="diffTitleB">Versi B</b>
+                <pre id="diffB"></pre>
+              </div>
+            </div>
+            <p class="muted small">
+              Highlight per kata: hanya kata yang benar-benar berubah yang ditandai. Hijau = ditambahkan, merah = dihapus.
+            </p>
+          
+          <div id="docDiff"></div>
+          <h2 class="sect-title">Perbandingan plot</h2>
+          <div id="plotDiffSummary" class="notice small"></div>
+          <div class="plotbox"><svg id="plotDiffSvg" width="900" height="0" role="img" aria-label="Perbandingan plot"></svg></div>
+        </div>
+        </section>
+        <section id="branchesView" class="hidden">
+          <div class="panel">
+            <h2>Branch Management</h2>
+            <div id="branchList"></div>
+            <div class="field">
+              <label>Nama cabang baru</label><input id="branchName" placeholder="contoh: alternate-ending" />
+            </div>
+            <button class="primary" id="createBranch">＋ Buat branch dari versi aktif</button>
+            <hr />
+            <h2>Merge branch</h2>
+            <div class="field">
+              <label>Cabang sumber</label
+              ><select id="mergeSource"></select>
+            </div>
+            <button id="mergeBtn">Merge ke branch aktif</button>
+            <div class="notice small">
+              Merge tiga arah: perubahan dari dua branch digabung otomatis per bab dan per baris. Bila bagian yang sama diubah di kedua branch, kamu diminta memilih cara menyelesaikannya.
+            </div>
+          </div>
+        </section>
+        <section id="restoreView" class="hidden">
+          <div class="panel">
+            <h2>Restore version</h2>
+            <div class="field">
+              <label>Pilih versi sumber</label
+              ><select id="restoreSource"></select>
+            </div>
+            <div class="field">
+              <label>Catatan pemulihan</label
+              ><textarea id="restoreNote" placeholder="Mengapa versi ini dipulihkan?"></textarea>
+            </div>
+            <button class="primary" id="restoreBtn">Restore sebagai versi baru</button>
+            <div class="notice small">
+              Restore tidak menimpa versi lama. Ia membuat commit baru berisi isi dari versi pilihan.
+            </div>
+          </div>
+        </section>
+        <section id="insightsView" class="hidden">
+          <div class="panel">
+            <h2>Revision Insights</h2>
+            <div id="insightStats"></div>
+            <h2 style="margin-top: 18px">Aktivitas versi</h2>
+            <div id="activityChart"></div>
+            <h2 style="margin-top: 18px">Revision impact</h2>
+            <div class="notice">
+              Untuk menelusuri dampak perubahan terhadap plot dan dunia cerita, buka tab Dampak.
+            </div>
+          </div>
+        </section>
+        <section id="settingsView" class="hidden">
+          <div class="panel" id="syPanel">
+            <h2>Sinkronisasi cloud (server mandiri)</h2>
+            <div class="notice small">Jalankan <code>server/sync_server.py</code> di komputer/VPS-mu (lihat README), lalu isi alamat dan token di sini. Novel digabung otomatis dengan merge tiga arah bila diubah di dua perangkat. Pakai HTTPS bila server di internet.</div>
+            <div id="syStatus" class="notice small"></div>
+            <div class="row">
+              <div class="field grow"><label for="syUrl">URL server</label><input id="syUrl" placeholder="http://localhost:8787" /></div>
+              <div class="field grow"><label for="syToken">Token</label><input id="syToken" type="password" autocomplete="off" placeholder="(tersimpan di perangkat ini)" /></div>
+            </div>
+            <div class="row">
+              <button id="sySave">Simpan</button><button id="syTest">Uji koneksi</button>
+              <button class="primary" id="syNow">Sinkronkan novel ini</button><button id="syBrowse">Novel di server…</button>
+            </div>
+            <div class="row small opts">
+              <label><input type="checkbox" id="syAuto" /> Sinkron otomatis (setiap commit dan berkala bila ada perubahan)</label>
+              <label>setiap <select id="syMinutes"><option value="5">5</option><option value="10">10</option><option value="30">30</option><option value="60">60</option></select> menit</label>
+            </div>
+          </div>
+          <div class="panel" id="abPanel">
+            <h2>Backup otomatis ke folder</h2>
+            <div id="abUnsupported" class="notice small hidden">Browser ini belum mendukung akses folder (File System Access API). Pakai Chrome atau Edge; tombol Backup manual di bilah atas tetap bisa dipakai.</div>
+            <div id="abStatus" class="notice small"></div>
+            <div class="row">
+              <button class="primary" id="abPick">Pilih folder…</button>
+              <button id="abNow">Cadangkan sekarang</button>
+              <button id="abAll">Cadangkan semua novel</button>
+              <button class="danger" id="abForget">Putuskan folder</button>
+            </div>
+            <div class="row small opts">
+              <label><input type="checkbox" id="abEnable" /> Aktifkan backup otomatis</label>
+              <label>Setiap <select id="abInterval"><option value="5">5</option><option value="15">15</option><option value="30">30</option><option value="60">60</option></select> menit bila ada perubahan</label>
+              <label>Simpan <input id="abKeep" type="number" min="3" max="200" value="20" /> file terakhir per novel</label>
+            </div>
+            <p class="muted small">File juga dibuat setiap kali commit, restore, atau merge. Formatnya sama dengan Backup JSON, jadi bisa dipulihkan lewat “Restore backup”.</p>
+          </div>
+          <div class="panel">
+            <h2>Project settings</h2>
+            <div class="field"><label>Nama proyek</label><input id="projectInput" value="Novel Baru" /></div>
+            <div class="field"><label for="authorInput">Nama penulis</label><input id="authorInput" /></div>
+            <button id="saveProject">Simpan nama proyek</button>
+            <button class="danger" id="projectDelete">Hapus novel ini</button>
+            <hr />
+            <h2>Version tags & milestones</h2>
+            <div class="field">
+              <label>Nama tag</label><input id="tagInput" placeholder="Final Draft / Beta / Published" />
+            </div>
+            <button id="tagBtn">Tag versi aktif</button>
+            <div id="tagList"></div>
+            <hr />
+            <h2>Approval status</h2>
+            <div class="field">
+              <label>Status versi aktif</label
+              ><select id="approvalSelect">
+                <option value="draft">Draft</option>
+                <option value="review">In review</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <button id="saveApproval">Simpan status</button>
+            <hr />
+            <h2>Keamanan data</h2>
+            <p class="muted small">
+              Data disimpan di IndexedDB browser pada perangkat ini. Gunakan Backup secara berkala. Mode
+              incognito, penghapusan data browser, atau kerusakan perangkat dapat menghilangkan data lokal.
+            </p>
+            <button id="exportBtn2">Download backup JSON</button>
+          </div>
+        </section>
+      </main>
+    </div>
+    <footer>Novel Studio MVP · Data tersimpan lokal di browser · Backup berkala sangat disarankan</footer>
+    <div id="modal" class="modalback hidden">
+      <div class="modal">
+        <h2 id="modalTitle">Create commit</h2>
+        <div class="field">
+          <label>Judul revisi</label><input id="commitTitle" placeholder="Contoh: Perbaikan dialog" />
+        </div>
+        <div class="field">
+          <label>Catatan perubahan</label
+          ><textarea id="commitMessage" placeholder="Apa yang berubah dan mengapa?"></textarea>
+        </div>
+        <div class="field">
+          <label>Jenis revisi</label
+          ><select id="bump">
+            <option value="patch">Minor — naikkan angka belakang (1.1 → 1.2)</option>
+            <option value="major">Major — naikkan angka depan (1.2 → 2.0)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Status</label
+          ><select id="commitStatus">
+            <option value="draft">Draft</option>
+            <option value="review">In review</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="row" style="justify-content: flex-end">
+          <button id="cancelModal">Batal</button
+          ><button class="primary" id="confirmCommit">Buat commit</button>
+        </div>
+      </div>
+    </div>
+<div id="authScreen" class="authwrap welcome" data-tod="pagi">
+      <canvas id="welcomeCanvas" aria-hidden="true"></canvas>
+      <header class="w-nav">
+        <div class="brand"><svg class="ico"><use href="#i-logo"/></svg> Novel <span>Studio</span></div>
+        <nav class="w-links" aria-label="Navigasi halaman sambutan"><a href="#wFeatures">Fitur</a><a href="#wHow">Cara kerja</a></nav>
+        <div class="row"><button class="w-ghost" id="wLang" aria-label="Language / Bahasa">EN</button><button class="w-ghost" data-open-auth="login">Masuk</button><button class="primary" data-open-auth="register">Daftar</button></div>
+      </header>
+      <main class="w-main">
+        <section class="w-hero">
+          <div class="w-copy">
+            <p class="w-greet" id="wGreet">Selamat datang, penulis</p>
+            <h1>Selamat datang di <em>Novel&nbsp;Studio</em></h1>
+            <p class="w-sub">Tempat menulis <span id="wRotate" class="w-rotate">novel</span> dengan jejak revisi sejelas commit Git: setiap versi tercatat, setiap perubahan bisa ditelusuri dan diulang.</p>
+            <div class="w-cta"><button class="primary w-big" id="wStart" data-open-auth="register">Mulai menulis</button><button class="w-ghost w-big" data-open-auth="login">Saya sudah punya akun</button></div>
+            <p class="w-note">Gratis, tersimpan di perangkatmu. Tanpa iklan, tanpa pelacak.</p>
+          </div>
+          <div class="w-art w-anim" aria-hidden="true">
+            <svg viewBox="-90 0 480 280" class="w-tree">
+              <path class="t-line t-main" d="M200 30 L200 240" />
+              <path class="t-line t-alt" d="M200 90 C200 112 120 102 120 130 L120 190 C120 216 200 202 200 220" />
+              <g class="t-node n1"><circle cx="200" cy="30" r="8" /><text x="222" y="35">v1.0 · Draf awal</text></g>
+              <g class="t-node n2"><circle cx="200" cy="90" r="8" /><text x="222" y="95">v1.1 · Bab dua selesai</text></g>
+              <g class="t-node n3 alt"><circle cx="120" cy="130" r="8" /><text x="100" y="135" text-anchor="end">v1.3 · Akhir alternatif</text></g>
+              <g class="t-node n4"><circle cx="200" cy="150" r="8" /><text x="222" y="155">v1.2 · Revisi dialog</text></g>
+              <g class="t-node n5 alt"><circle cx="120" cy="190" r="8" /><text x="100" y="195" text-anchor="end">v1.4 · Dialog baru</text></g>
+              <g class="t-node n6"><circle cx="200" cy="220" r="9" /><text x="222" y="225">v2.0 · Merge</text></g>
+            </svg>
+            <div class="w-card w-manu">
+              <span class="pill">Compare · v1.2 → v1.3</span>
+              <p>Sawung berdiri di <span class="w-swap"><del>dermaga</del><ins>pelabuhan</ins></span> Canggu, menunggu kapal yang tak kunjung datang.</p>
+            </div>
+          </div>
+        </section>
+        <section id="wFeatures" class="w-section">
+          <h2 class="w-reveal">Semua yang dibutuhkan sebuah novel</h2>
+          <div class="w-cards">
+            <article class="w-card w-reveal"><span class="w-ico"><svg class="ico"><use href="#i-history"/></svg></span><h3>Riwayat versi</h3><p>Commit v1.1, v1.2, v2.0, bercabang, bergabung, dan pulihkan hanya satu bab bila perlu.</p></article>
+            <article class="w-card w-reveal"><span class="w-ico"><svg class="ico"><use href="#i-plot"/></svg></span><h3>Peta plot</h3><p>Susun alur sebagai bagan, tautkan tiap titik ke bab, dan lihat dampak perubahan.</p></article>
+            <article class="w-card w-reveal"><span class="w-ico"><svg class="ico"><use href="#i-world"/></svg></span><h3>Dunia cerita</h3><p>Karakter, lokasi, dan lini masa yang terhubung ke naskah, lengkap dengan cari &amp; ganti.</p></article>
+            <article class="w-card w-reveal"><span class="w-ico"><svg class="ico"><use href="#i-branch"/></svg></span><h3>Aman di mana saja</h3><p>Backup otomatis ke folder, sinkron antarperangkat, ekspor Word, PDF, dan EPUB.</p></article>
+          </div>
+        </section>
+        <section id="wHow" class="w-section">
+          <h2 class="w-reveal">Tiga langkah, satu kebiasaan</h2>
+          <ol class="w-steps">
+            <li class="w-reveal"><b>1</b><div><h3>Tulis</h3><p>Fokus pada bab dan adegan. Autosave menjaga draf tetap aman.</p></div></li>
+            <li class="w-reveal"><b>2</b><div><h3>Commit</h3><p>Simpan titik penting sebagai versi bernomor, lengkap dengan catatan.</p></div></li>
+            <li class="w-reveal"><b>3</b><div><h3>Telusuri</h3><p>Bandingkan per kata, kembali ke versi lama, gabungkan cabang cerita.</p></div></li>
+          </ol>
+          <div class="w-final w-reveal"><h2>Siap menulis bab berikutnya?</h2><button class="primary w-big" data-open-auth="register">Buat akun dan mulai</button></div>
+        </section>
+        <footer class="w-foot">Novel Studio · data tersimpan di browser perangkatmu · unduh backup secara berkala</footer>
+      </main>
+      <div id="authModal" class="w-modal hidden" role="dialog" aria-modal="true" aria-label="Masuk atau daftar">
+        <div id="authCard" class="authcard">
+          <button class="w-close" id="authClose" aria-label="Tutup">×</button>
+          <div class="brand"><svg class="ico"><use href="#i-logo"/></svg> Novel <span>Studio</span></div>
+          <p class="muted">Masuk untuk membuka naskah dan riwayat revisimu.</p>
+          <div class="tabs"><button class="active" data-auth="login">Masuk</button><button data-auth="register">Daftar</button></div>
+          <div class="field"><label for="auUser">Nama pengguna</label><input id="auUser" autocomplete="username" /></div>
+          <div class="field"><label for="auPass">Kata sandi</label><input id="auPass" type="password" autocomplete="current-password" /></div>
+          <div class="field hidden" id="auConfWrap"><label for="auConf">Ulangi kata sandi</label><input id="auConf" type="password" autocomplete="new-password" /></div>
+          <label class="row small"><input type="checkbox" id="auRemember" checked /> Ingat saya di perangkat ini</label>
+          <div id="auErr" class="small err" role="alert"></div>
+          <button class="primary" id="auSubmit">Masuk</button>
+          <p class="muted small">Akun disimpan di browser ini saja, tanpa server. Lupa kata sandi tidak bisa dipulihkan, jadi unduh Backup JSON secara berkala.</p>
+        </div>
+      </div>
+    </div>
+    <div id="exportModal" class="modalback hidden">
+      <div class="modal">
+        <h2>Ekspor naskah</h2>
+        <div class="field"><label for="exFormat">Format</label>
+          <select id="exFormat"><option value="docx">Word (.docx)</option><option value="epub">EPUB (.epub)</option><option value="pdf">PDF (lewat dialog cetak)</option><option value="md">Markdown (.md)</option></select></div>
+        <div class="field"><label for="exSource">Isi</label><select id="exSource"></select></div>
+        <label class="row small"><input type="checkbox" id="exTitle" checked /> Sertakan halaman judul</label>
+        <div class="row" style="justify-content: flex-end; margin-top: 16px"><button id="exCancel">Batal</button><button class="primary" id="exGo">Ekspor</button></div>
+      </div>
+    </div>
+    <script src="js/i18n-en.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/diff.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/backup.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/welcome.js"></script>
+    <script src="js/plot.js"></script>
+    <script src="js/structure.js"></script>
+    <script src="js/projects.js"></script>
+    <script src="js/search.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/characters.js"></script>
+    <script src="js/autobackup.js"></script>
+    <script src="js/templates.js"></script>
+    <script src="js/partial.js"></script>
+    <script src="js/impact.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/sync.js"></script>
+    <script src="js/profile.js"></script>
+    <script src="js/home.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/tree.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

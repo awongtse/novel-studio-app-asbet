@@ -1,0 +1,18 @@
+{
+  "name": "novel-studio-app-asbet",
+  "version": "1.0.0",
+  "description": "``` novel_studio_mvp/ ├─ index.html      ← kerangka halaman ├─ css/styles.css  ← semua gaya; ubah warna di bagian TOKEN paling atas ├─ js/i18n-en.js   ← kamus Indonesia → Inggris (tambah bahasa lain dengan berkas serupa) ├─ js/i18n.js      ← mesin bahasa antarmuka ├─ js/db.js        ← penyimpanan IndexedDB ├─ js/diff.js      ← diff per kata, statistik, merge tiga arah (fungsi murni) ├─ js/ui.js        ← helper DOM, toast, dialog dalam halaman, semua render ├─ js/app.js       ← state novel + aksi: commit, restore, branch, merge, snapshot ├─ js/backup.js    ← backup & restore JSON ├─ js/editor.js    ← autosave, toolbar format, kunci naskah, mode fokus, tema ├─ js/auth.js      ← akun lokal (daftar/masuk/keluar) ├─ js/plot.js      ← peta alur plot (bagan titik & panah) ├─ js/main.js └─ server/sync_server.py ← server sinkronisasi (Python, tanpa dependensi)      ← titik masuk, dimuat terakhir ``` Tips: pasang ekstensi **Live Server** di VS Code, klik kanan `index.html` → *Open with Live Server*.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  }
+}

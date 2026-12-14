@@ -1,0 +1,22 @@
+# /etc/systemd/system/novelstudio.service
+[Unit]
+Description=Novel Studio sync server
+After=network.target
+
+[Service]
+User=novelstudio
+Group=novelstudio
+EnvironmentFile=/etc/novelstudio.env
+ExecStart=/usr/bin/python3 /opt/novelstudio/sync_server.py --host 127.0.0.1 --port 8787 --dir /var/lib/novelstudio
+Restart=on-failure
+RestartSec=3
+
+# Pengerasan dasar: proses hanya boleh menulis ke folder data.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/novelstudio
+
+[Install]
+WantedBy=multi-user.target
