@@ -146,3 +146,15 @@ function triggerEditorImagePicker() {
   }
   picker.click();
 }
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".toolbar button[data-action]");
+  if (!btn) return;
+  const act = btn.getAttribute("data-action");
+  if (act === "undo" && typeof editorUndo === "function") editorUndo();
+  else if (act === "redo" && typeof editorRedo === "function") editorRedo();
+  else if (act === "quote" && typeof insertBlockQuote === "function") insertBlockQuote();
+  else if (act === "strike" && typeof insertStrikethrough === "function") insertStrikethrough();
+  else if (act === "link" && typeof insertLink === "function") insertLink();
+  else if (act === "image" && typeof triggerEditorImagePicker === "function") triggerEditorImagePicker();
+});

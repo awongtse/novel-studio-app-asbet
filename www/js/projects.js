@@ -161,3 +161,40 @@ async function projectCreateFromFile({ file, tpl = null, title = "", author = ""
   }
   return entry;
 }
+
+(function bindProjectImportPicker() {
+  if (document.getElementById("newProjectImportFile")) return;
+  const input = document.createElement("input");
+  input.type = "file";
+  input.id = "newProjectImportFile";
+  input.accept = ".txt,.md,.markdown,.html,.htm,text/*";
+  input.style.display = "none";
+
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (!file || typeof projectCreateFromFile !== "function") return;
+    const titleInput = document.querySelector("#newProjTitle, #projTitle, [name='title']");
+    const authorInput = document.querySelector("#newProjAuthor, #projAuthor, [name='author']");
+    await projectCreateFromFile({
+      file,
+      title: titleInput ? titleInput.value : "",
+      author: authorInput ? authorInput.value : "",
+      open: true
+    });
+  });
+
+  document.body.appendChild(input);
+
+  // Tambahkan tombol "Import File Novel" di dekat input judul proyek bila tersedia
+  const anchor = document.querySelector("#newProjTitle, #projTitle");
+  if (anchor && anchor.parentElement && !document.getElementById("btnImportNewProject")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnImportNewProject";
+    btn.textContent = "Import File (.txt/.md)";
+    btn.style.marginTop = "6px";
+    btn.addEventListener("click", () => input.click());
+    anchor.parentElement.appendChild(btn);
+  }
+})();
