@@ -50,3 +50,99 @@ $("insertScene").onclick = () => {
   e.focus();
   persist();
 };
+
+function editorUndo() {
+  const e = $("editor");
+  if (!e) return;
+  e.focus();
+  document.execCommand("undo");
+  if (typeof renderStats === "function") renderStats();
+  if (typeof persist === "function") persist();
+}
+
+function editorRedo() {
+  const e = $("editor");
+  if (!e) return;
+  e.focus();
+  document.execCommand("redo");
+  if (typeof renderStats === "function") renderStats();
+  if (typeof persist === "function") persist();
+}
+
+function insertBlockQuote() {
+  const e = $("editor");
+  if (!e) return;
+  const start = e.selectionStart;
+  const end = e.selectionEnd;
+  const val = e.value;
+  const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+  const lineEndIdx = val.indexOf("\n", end);
+  const lineEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
+  const block = val.slice(lineStart, lineEnd);
+  const quoted = block.split("\n").map((line) => (line.startsWith("> ") ? line : "> " + line)).join("\n");
+  e.focus();
+  e.setRangeText(quoted, lineStart, lineEnd, "select");
+  if (typeof renderStats === "function") renderStats();
+  if (typeof persist === "function") persist();
+}
+
+function insertStrikethrough() {
+  wrapSelection("~~");
+}
+
+function insertLink(urlInput = "", labelInput = "") {
+  const e = $("editor");
+  if (!e) return;
+  const start = e.selectionStart;
+  const end = e.selectionEnd;
+  const selectedText = e.value.slice(start, end).trim();
+  const rawUrl = (urlInput || prompt("Masukkan URL tautan (https://...):", "https://") || "").trim();
+  if (!rawUrl) return;
+  const safeUrl = /^(https?:\/\/|mailto:)/i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+  const linkLabel = (labelInput || selectedText || "Tautan").trim();
+  const mdLink = `[${linkLabel}](${safeUrl})`;
+  e.focus();
+  e.setRangeText(mdLink, start, end, "select");
+  if (typeof renderStats === "function") renderStats();
+  if (typeof persist === "function") persist();
+}
+
+function insertImageFromSource(srcInput = "", altInput = "") {
+  const e = $("editor");
+  if (!e) return;
+  const src = (srcInput || prompt("Masukkan URL atau path gambar:", "") || "").trim();
+  if (!src) return;
+  const alt = (altInput || prompt("Keterangan / alt gambar:", "Ilustrasi") || "Ilustrasi").trim();
+  const start = e.selectionStart;
+  const end = e.selectionEnd;
+  e.focus();
+  e.setRangeText(`![${alt}](${src})`, start, end, "select");
+  if (typeof renderStats === "function") renderStats();
+  if (typeof persist === "function") persist();
+}
+
+function triggerEditorImagePicker() {
+  let picker = document.getElementById("editorImageFileInput");
+  if (!picker) {
+    picker = document.createElement("input");
+    picker.type = "file";
+    picker.id = "editorImageFileInput";
+    picker.accept = "image/*";
+    picker.style.display = "none";
+    picker.addEventListener("change", () => {
+      const file = picker.files && picker.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          const defaultAlt = file.name.replace(/\.[^.]+$/, "");
+          insertImageFromSource(reader.result, defaultAlt);
+        }
+      };
+      reader.readAsDataURL(file);
+      picker.value = "";
+    });
+    document.body.appendChild(picker);
+  }
+  picker.click();
+}

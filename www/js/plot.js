@@ -305,3 +305,38 @@ $("plotOpenDoc").onclick = () => {
   if (!n?.docId || !docById(n.docId)) return toast("Titik ini belum ditautkan ke bab atau adegan.", "warn");
   openDoc(n.docId);
 };
+
+(function enablePlotBoxPan() {
+  const svg = $("plotSvg");
+  if (!svg) return;
+  const box = svg.closest(".plotbox") || svg.parentElement;
+  if (!box) return;
+
+  let isPanning = false;
+  let startX = 0;
+  let startY = 0;
+  let startScrollLeft = 0;
+  let startScrollTop = 0;
+
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("[data-edge], [data-node], .plot-node, circle, rect, text")) return;
+    isPanning = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    startScrollLeft = box.scrollLeft;
+    startScrollTop = box.scrollTop;
+    svg.classList.add("is-panning");
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!isPanning) return;
+    box.scrollLeft = startScrollLeft - (e.clientX - startX);
+    box.scrollTop = startScrollTop - (e.clientY - startY);
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (!isPanning) return;
+    isPanning = false;
+    svg.classList.remove("is-panning");
+  });
+})();

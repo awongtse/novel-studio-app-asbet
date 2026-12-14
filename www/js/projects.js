@@ -109,3 +109,55 @@ $("saveProject").addEventListener("click", async () => {
   await idbPut(projRegKey(), PROJ.list);
   renderProjectSelect();
 });
+
+function applyImportedContentToState(st, fileName, rawText) {
+  const cleanTitle = (fileName || "Bab 1").replace(/\.[^.]+$/, "").trim() || "Bab 1";
+  const normalizedText = String(rawText || "").replace(/\r\n/g, "\n");
+  if (!st || typeof st !== "object") return st;
+
+  if (Array.isArray(st.docs) && st.docs.length > 0) {
+    st.docs[0].title = cleanTitle;
+    st.docs[0].content = normalizedText;
+    st.docs[0].text = normalizedText;
+  } else if (Array.isArray(st.chapters) && st.chapters.length > 0) {
+    st.chapters[0].title = cleanTitle;
+    st.chapters[0].content = normalizedText;
+    st.chapters[0].text = normalizedText;
+  } else if (typeof st.manuscript === "string") {
+    st.manuscript = normalizedText;
+  } else {
+    st.importedContent = normalizedText;
+    st.importedFileName = fileName || "";
+  }
+  return st;
+}
+
+async function projectCreateFromFile({ file, tpl = null, title = "", author = "", open = true }) {
+  if (!file) return null;
+  const textContent = await file.text();
+  const inferredTitle = (title || file.name.replace(/\.[^.]+$/, "")).trim();
+  const entry = await projectCreate({
+    tpl,
+    title: inferredTitle,
+    author,
+    open: false
+  });
+  if (!entry) return null;
+
+  let st = typeof idbGet === "function" ? await idbGet(entry.key) : null;
+  if (!st) {
+    st = tpl && typeof buildFromTemplate === "function"
+      ? buildFromTemplate(entry.name, tpl)
+      : seed(entry.name, false);
+  }
+  if (author && typeof st === "object") {
+    st.author = String(author).trim();
+  }
+  applyImportedContentToState(st, file.name, textContent);
+  await idbPut(entry.key, st);
+
+  if (open && typeof projectOpen === "function") {
+    await projectOpen(entry.id);
+  }
+  return entry;
+}
