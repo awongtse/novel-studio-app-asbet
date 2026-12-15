@@ -935,17 +935,12 @@ details.cq > summary small { color: var(--muted); font-variant-numeric: tabular-
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-
-
-/* disabled hide toolbar */
-
-
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  background: var(--bg, #141414);
+  position: static !important;
 }
 
+body:not(.editor-active) .toolbar,
+#authView:not(.hidden) ~ * .toolbar,
+.login-screen:not(.hidden) .toolbar {
+  display: none !important;
+}
