@@ -587,123 +587,185 @@ setInterval(() => {
   const toolbar = document.querySelector(".toolbar");
   if (!re || !toolbar) return;
 
+
+(function setupIndependentBiuV2() {
+  const re = document.getElementById("richEditor");
+  const ta = document.getElementById("editor");
+  const toolbar = document.querySelector(".toolbar");
+  if (!re || !toolbar) return;
+
   const biuState = {
     bold: false,
     italic: false,
     underline: false
   };
 
-  function ensureStickyParents() {
-    let el = toolbar.parentElement;
-    while (el && el !== document.body && el !== document.documentElement) {
-      const ov = getComputedStyle(el).overflow;
-      if (ov === "hidden" || ov === "clip") {
-        el.style.overflow = "visible";
-      }
-      el = el.parentElement;
-    }
-  }
-
-  function paintBiuButtons() {
-    const bBtn = toolbar.querySelector('button[data-wrap="**"]');
-    const iBtn = toolbar.querySelector('button[data-wrap="*"]');
-    const uBtn = toolbar.querySelector('button[data-wrap="__"]');
-    if (bBtn) bBtn.classList.toggle("is-active", biuState.bold);
-    if (iBtn) iBtn.classList.toggle("is-active", biuState.italic);
-    if (uBtn) uBtn.classList.toggle("is-active", biuState.underline);
-  }
-
-  function applyBiuToSelection(cmd, targetState) {
-    const pos = {
-      winX: window.scrollX,
-      winY: window.scrollY,
-      reTop: re.scrollTop
-    };
-
-    const sel = window.getSelection();
-    const hasNonCollapsedRange = Boolean(sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed);
-
-    if (hasNonCollapsedRange) {
-      try {
-        const current = document.queryCommandState(cmd);
-        if (Boolean(current) !== Boolean(targetState)) {
-          document.execCommand(cmd, false, null);
-        }
-      } catch (_) {}
-    } else {
-      // Kursor kosong: sinkronkan command ke targetState tanpa memaksa keluar dari format lain
-      try {
-        const current = document.queryCommandState(cmd);
-        if (Boolean(current) !== Boolean(targetState)) {
-          document.execCommand(cmd, false, null);
-        }
-      } catch (_) {}
-    }
-
-    if (ta) {
-      ta.value = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
-      ta.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    if (typeof renderStats === "function") renderStats();
-    if (typeof persist === "function") persist();
-
-    paintBiuButtons();
-
-    requestAnimationFrame(() => {
-      re.scrollTop = pos.reTop;
-      window.scrollTo(pos.winX, pos.winY);
-    });
-  }
-
-  // Tangkap klik B, I, U secara independen
   const bBtn = toolbar.querySelector('button[data-wrap="**"]');
   const iBtn = toolbar.querySelector('button[data-wrap="*"]');
   const uBtn = toolbar.querySelector('button[data-wrap="__"]');
 
-  [
-    { btn: bBtn, key: "bold", cmd: "bold" },
-    { btn: iBtn, key: "italic", cmd: "italic" },
-    { btn: uBtn, key: "underline", cmd: "underline" }
-  ].forEach(({ btn, key, cmd }) => {
-    if (!btn) return;
-    btn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-    }, true);
+  function syncButtons() {
+    if (bBtn) bBtn.classList.toggle("is-active", Boolean(biuState.bold));
+    if (iBtn) iBtn.classList.toggle("is-active", Boolean(biuState.italic));
+    if (uBtn) uBtn.classList.toggle("is-active", Boolean(biuState.underline));
+  }
 
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      biuState[key] = !biuState[key];
-      applyBiuToSelection(cmd, biuState[key]);
-    }, true);
-  });
+  function persistEditorSilent() {
+    if (!ta) return;
+    const htmlVal = re.innerHTML.trim() === "<br>" ? "" : re.innerHTML;
+    const desc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+    if (desc && desc.set) {
+      desc.set.call(ta, htmlVal);
+    } else {
+      ta.value = htmlVal;
+    }
+    if (typeof renderStats === "function") renderStats();
+    if (typeof persist === "function") persist();
+  }
 
-  // Saat tombol toolbar LAIN diklik, jangan ubah biuState (B, I, U tetap sesuai state-nya)
-  toolbar.addEventListener("click", () => {
-    setTimeout(() => {
-      ensureStickyParents();
-      paintBiuButtons();
-    }, 0);
-  }, false);
+  function applyStateToCollapsedCaret() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (!range.collapsed || !re.contains(range.startContainer)) return;
 
-  // Saat mengetik, pastikan format yang sedang aktif di biuState tetap berlaku
-  re.addEventListener("beforeinput", () => {
-    ["bold", "italic", "underline"].forEach((key) => {
-      const cmd = key === "bold" ? "bold" : key === "italic" ? "italic" : "underline";
+    const map = [
+      { active: biuState.bold, cmd: "bold" },
+      { active: biuState.italic, cmd: "italic" },
+      { active: biuState.underline, cmd: "underline" }
+    ];
+
+    map.forEach(({ active, cmd }) => {
       try {
-        if (document.queryCommandState(cmd) !== biuState[key]) {
+        const now = Boolean(document.queryCommandState(cmd));
+        if (now !== Boolean(active)) {
           document.execCommand(cmd, false, null);
         }
       } catch (_) {}
     });
+  }
+
+  function unwrapTagInsideRange(range, tagNames) {
+    const container = range.commonAncestorContainer.nodeType === 3
+      ? range.commonAncestorContainer.parentElement
+      : range.commonAncestorContainer;
+    if (!container || !re.contains(container)) return;
+
+    const targets = Array.from(re.querySelectorAll(tagNames.join(","))).filter((el) => {
+      try {
+        return range.intersectsNode(el);
+      } catch (_) {
+        return false;
+      }
+    });
+
+    targets.forEach((el) => {
+      const parent = el.parentNode;
+      if (!parent) return;
+      while (el.firstChild) {
+        parent.insertBefore(el.firstChild, el);
+      }
+      parent.removeChild(el);
+    });
+  }
+
+  function wrapRangeWithTag(range, tagName) {
+    if (range.collapsed) return;
+    const wrapper = document.createElement(tagName);
+    try {
+      range.surroundContents(wrapper);
+    } catch (_) {
+      const frag = range.extractContents();
+      wrapper.appendChild(frag);
+      range.insertNode(wrapper);
+    }
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(wrapper);
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(nextRange);
+    }
+  }
+
+  function toggleBiu(key) {
+    biuState[key] = !biuState[key];
+    syncButtons();
+
+    const winX = window.scrollX;
+    const winY = window.scrollY;
+    const reTop = re.scrollTop;
+
+    if (document.activeElement !== re) {
+      re.focus({ preventScroll: true });
+    }
+
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && re.contains(sel.getRangeAt(0).startContainer)) {
+      const range = sel.getRangeAt(0);
+      if (!range.collapsed) {
+        const tagMap = {
+          bold: { tag: "b", all: ["b", "strong"] },
+          italic: { tag: "i", all: ["i", "em"] },
+          underline: { tag: "u", all: ["u"] }
+        };
+        const spec = tagMap[key];
+        if (spec) {
+          unwrapTagInsideRange(range, spec.all);
+          if (biuState[key]) {
+            const freshRange = window.getSelection().getRangeAt(0);
+            wrapRangeWithTag(freshRange, spec.tag);
+          }
+        }
+      } else {
+        applyStateToCollapsedCaret();
+      }
+    }
+
+    persistEditorSilent();
+    syncButtons();
+
+    requestAnimationFrame(() => {
+      re.scrollTop = reTop;
+      window.scrollTo(winX, winY);
+    });
+  }
+
+  [
+    { btn: bBtn, key: "bold" },
+    { btn: iBtn, key: "italic" },
+    { btn: uBtn, key: "underline" }
+  ].forEach(({ btn, key }) => {
+    if (!btn) return;
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+    }, true);
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      toggleBiu(key);
+    }, true);
+  });
+
+  re.addEventListener("beforeinput", () => {
+    applyStateToCollapsedCaret();
   }, true);
+
+  re.addEventListener("input", () => {
+    persistEditorSilent();
+    syncButtons();
+  });
+
+  // Tombol toolbar lain tidak mematikan B/I/U
+  toolbar.addEventListener("click", () => {
+    setTimeout(syncButtons, 0);
+  }, false);
 
   setInterval(() => {
     const isVisible = Boolean(re && re.offsetParent !== null);
     document.body.classList.toggle("editor-active", isVisible);
-    if (isVisible) {
-      ensureStickyParents();
-      paintBiuButtons();
-    }
+    if (isVisible) syncButtons();
   }, 200);
+
+  syncButtons();
 })();
