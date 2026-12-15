@@ -937,11 +937,7 @@ details.cq > summary small { color: var(--muted); font-variant-numeric: tabular-
 
 
 
-body:not(.editor-active) .toolbar,
-#authView:not(.hidden) ~ * .toolbar,
-.login-screen:not(.hidden) .toolbar {
-  display: none !important;
-}
+/* disabled hide toolbar */
 
 
 .toolbar {
@@ -952,3 +948,4 @@ body:not(.editor-active) .toolbar,
   z-index: 60;
   background: var(--bg, #141414);
 }
+
