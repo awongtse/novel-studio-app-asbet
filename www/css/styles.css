@@ -943,14 +943,12 @@ body:not(.editor-active) .toolbar,
   display: none !important;
 }
 
-body:not(.editor-active) .toolbar {
-  display: none !important;
-}
 
-body.editor-active .toolbar {
-  display: flex !important;
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 60 !important;
-  background: var(--bg, #141414) !important;
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--bg, #141414);
 }

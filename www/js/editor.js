@@ -761,11 +761,6 @@ setInterval(() => {
     setTimeout(syncButtons, 0);
   }, false);
 
-  setInterval(() => {
-    const isVisible = Boolean(re && re.offsetParent !== null);
-    document.body.classList.toggle("editor-active", isVisible);
-    if (isVisible) syncButtons();
-  }, 200);
-
   syncButtons();
 })();
+
